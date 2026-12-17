@@ -1,0 +1,8 @@
+mcp>=1.28,<2
+langchain-mcp-adapters==0.3.2
+langchain>=1,<2
+langchain-groq
+python-dotenv
+httpx
+pydantic
+streamlit>=1.46

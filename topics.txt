@@ -1,0 +1,20 @@
+How do vector databases work?
+What is retrieval-augmented generation and when does it fail?
+How does the Raft consensus algorithm work?
+What is the CAP theorem?
+How do large language models get trained?
+What is WebAssembly and where is it used?
+How does HTTPS keep connections secure?
+What are the main differences between SQL and NoSQL databases?
+How does Kubernetes schedule pods?
+What is quantum error correction?
+What changed in the MCP 2026-07-28 specification?
+What is new in the MCP Python SDK v2 and how do you migrate from v1?
+Which Groq models are in production and what are their rate limits?
+What is the LinkedIn Share on LinkedIn API and what scopes does it need?
+What is the Tavily Search API and what parameters does it support?
+What changed in LangChain 1.0 compared to 0.3?
+What is new in the latest Streamlit release?
+What are the OpenAI gpt-oss models and how do they differ?
+How does LangGraph handle persistence and checkpoints?
+What is langchain-mcp-adapters and how does it relate to the MCP SDK?
