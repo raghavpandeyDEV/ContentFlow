@@ -34,7 +34,7 @@ calls = {"gather": 0, "write": 0, "graph": 0}
 
 async def f_gather(m, t, topic):
     calls["gather"] += 1
-    return "[1] fact (https://a.test)", "evidence"
+    return "\n".join(f"[{i}] fact (https://a.test)" for i in range(1, 6)), "e" * 2000
 
 
 async def f_write(m, topic, notes):
@@ -77,4 +77,33 @@ assert "pre_edit" in row, row                       # the draft before the edito
 assert "pre_edit" in evaluate.report([row]) and "pipeline vs pre_edit" in evaluate.report([row])
 old = {k: v for k, v in row.items() if k != "pre_edit"}   # rows from before this change still report
 assert "pre_edit" not in evaluate.report([old]).split("\n\n")[1]
+
+# strict judging: claims are extracted without the evidence, then each is verified on its own snippets
+res = asyncio.run(evaluate.judge(fake("CLAIM: a\nCLAIM: b\nCLAIM: c", "1: SUPPORTED\n2: UNSUPPORTED\n3: UNSUPPORTED"),
+                                 "T\nhttps://a\nevidence text", "one two three", strict=True))
+assert (res["claims"], res["supported"]) == (3, 1) and res["unsupported"] == ["b", "c"], res
+res = asyncio.run(evaluate.judge(fake("1: SUPPORTED\n2: SUPPORTED"), "e", "x", strict=True, known_claims=["p", "q"]))  # no extraction call
+assert res["claims"] == 2 and res["rate"] == 1.0, res
+
+# switching to the strict judge re-judges saved articles (no regeneration) and never mixes judges
+calls.update(gather=0, write=0, graph=0)
+class Strict:
+    async def ainvoke(self, prompt):
+        return AIMessage(content="1: SUPPORTED" if "ITEM 1" in prompt else "CLAIM: a claim worth checking")
+row2 = asyncio.run(evaluate.run_topic(base, Strict(), [], G(), "topic", strict=True))
+assert row2["judge"] == "strict" and calls == {"gather": 0, "write": 0, "graph": 0}, (row2["judge"], calls)
+assert evaluate.report([row2]).count("strict claim-by-claim") == 1
+
+# a pipeline arm saved by an older pipeline version is redone automatically, once
+import json as _json
+cache_file = next((evaluate.OUT / "cache").glob("*.json"))
+data = _json.loads(cache_file.read_text())
+assert data["pipeline_version"] == evaluate.PIPELINE_VERSION
+data.pop("pipeline_version")
+cache_file.write_text(_json.dumps(data))
+calls["graph"] = 0
+row3 = asyncio.run(evaluate.run_topic(base, Strict(), [], G(), "topic", strict=True))
+assert calls["graph"] == 1 and row3["pipeline_version"] == evaluate.PIPELINE_VERSION
+asyncio.run(evaluate.run_topic(base, Strict(), [], G(), "topic", strict=True))
+assert calls["graph"] == 1                                     # not redone a second time
 print("eval ok")

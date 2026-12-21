@@ -27,17 +27,17 @@ BAD = '[{"quote": "Claim two.", "problem": "not in facts"}]'
 # 1. a bad draft is revised once, then passes; the invalid [9] is caught by code, not the LLM
 out = run(BASE + ["Claim one [1]. Claim two [9].", "[]",
                   "Claim one [1].",                   # revision
-                  "[]", "Edited [1].", SOCIAL])
+                  "[]", "Edited [1].", "[]", SOCIAL])
 assert out["revisions"] == 1 and not out["issues"] and out["final"] == "Edited [1].", out
 
 # 2. a checker that never passes: stops at 2 revisions and reports what is left
-out = run(BASE + ["Draft [1].", BAD, "Draft v2 [1].", BAD, "Draft v3 [1].", BAD, "Edited [1].", SOCIAL])
+out = run(BASE + ["Draft [1].", BAD, "Draft v2 [1].", BAD, "Draft v3 [1].", BAD, "Edited [1].", "[]", SOCIAL])
 assert out["revisions"] == 2 and len(out["issues"]) == 1, out
 
 # 2b. flagged sentences that survive every revision are deleted, not shipped
 BAD2 = '[{"quote": "Claim two [1].", "problem": "not in facts"}]'
 D = "Claim one [1]. Claim two [1]."
-out = run(BASE + [D, BAD2, D, BAD2, D, BAD2, "Edited [1].", SOCIAL])
+out = run(BASE + [D, BAD2, D, BAD2, D, BAD2, "Edited [1].", "[]", SOCIAL])
 assert out["removed"] == ["Claim two [1]."] and out["issues"] == [], out
 assert "Claim two" not in out["draft"] and "Claim one [1]." in out["draft"], out["draft"]
 
@@ -46,8 +46,18 @@ out = run(BASE + ["Draft [1].", "[]", "Edited [7].", SOCIAL])
 assert out["final"] == "Draft [1].", out
 
 # 4. an over-long tweet triggers one retry; a second failure is reported, not hidden
-out = run(BASE + ["Draft [1].", "[]", "Edited [1].", LONG, SOCIAL])
+out = run(BASE + ["Draft [1].", "[]", "Edited [1].", "[]", LONG, SOCIAL])
 assert out["social"]["warnings"] == [], out["social"]
-out = run(BASE + ["Draft [1].", "[]", "Edited [1].", LONG, LONG])
+out = run(BASE + ["Draft [1].", "[]", "Edited [1].", "[]", LONG, LONG])
 assert out["social"]["warnings"] and "280" in out["social"]["warnings"][0], out["social"]
+
+# 5. an edit that adds a claim the facts do not support is rejected, the checked draft is kept
+EXTRA = '[{"quote": "An extra claim.", "problem": "not in the facts"}]'
+out = run(BASE + ["Draft [1].", "[]", "Draft [1]. An extra claim.", EXTRA, SOCIAL])
+assert out["final"] == "Draft [1]." and out["social"]["warnings"] == [], out
+
+# 6. an edit that silently drops the citations is rejected too (no extra check call needed)
+CITED = "The database indexes embeddings for fast similarity search [1]."
+out = run(BASE + [CITED, "[]", CITED.replace(" [1]", ""), SOCIAL])
+assert out["final"] == CITED, out
 print("loop ok")

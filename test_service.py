@@ -27,7 +27,7 @@ class FakeClient:
 SOC = "=== LINKEDIN ===\nPost.\n=== THREAD ===\nOne.\n---\nTwo.\n---\nThree.\n---\nFour.\n=== SUMMARY ===\nS1. S2."
 BAD = '[{"quote": "Claim two.", "problem": "not in facts"}]'
 REPLIES = ["query one", "[1] Fact (https://a.test/page)", "Claim one [1]. Claim two [1].", BAD,
-           "Claim one [1].", "[]", "Edited [1].", SOC]
+           "Claim one [1].", "[]", "Edited [1].", "[]", SOC]
 service.MultiServerMCPClient = FakeClient
 service.ChatGroq = lambda **k: GenericFakeChatModel(messages=iter([AIMessage(content=r) for r in REPLIES]))
 

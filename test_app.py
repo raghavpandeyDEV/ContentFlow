@@ -1,4 +1,5 @@
 """Offline: every page renders, results show, history opens and deletes (no keys, no network)."""
+import json
 import tempfile
 from pathlib import Path
 
@@ -35,9 +36,8 @@ def history():
 
 
 def static_pages():
-    from views import eval_results, how_it_works
+    from views import how_it_works
     how_it_works.render()
-    eval_results.render()
 
 
 at = AppTest.from_function(generate, default_timeout=30).run()          # empty state

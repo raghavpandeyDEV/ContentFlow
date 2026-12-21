@@ -34,6 +34,7 @@ async def main():
         AIMessage(content="Article text [1]."),
         AIMessage(content="[]"),
         AIMessage(content="Edited article [1]."),
+        AIMessage(content="[]"),                      # the editor's output is fact-checked too
         AIMessage(content=SOCIAL),
     ]))
     out = await build_graph(model, [search_web]).ainvoke({"topic": "x"})

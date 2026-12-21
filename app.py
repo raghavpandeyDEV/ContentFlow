@@ -9,7 +9,6 @@ pages = [
     st.Page("views/generate.py", title="Generate", icon=":material/bolt:", default=True),
     st.Page("views/history.py", title="History", icon=":material/history:"),
     st.Page("views/how_it_works.py", title="How it works", icon=":material/account_tree:"),
-    st.Page("views/eval_results.py", title="Eval results", icon=":material/monitoring:"),
 ]
 try:
     nav = st.navigation(pages, position="hidden")      # we draw our own pill menu below

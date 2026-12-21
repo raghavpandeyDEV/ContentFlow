@@ -200,7 +200,18 @@ def strip_unsupported(draft: str, issues: list) -> tuple[str, list, list]:
 async def edit(model, notes: str, draft: str) -> str:
     edited = text(await model.ainvoke(EDIT_PROMPT.format(draft=draft)))
     # The editor must not break citations; if it did, keep the unedited draft
-    return draft if code_issues(edited, notes) else edited
+    if code_issues(edited, notes):
+        return draft
+    # The eval showed edits also drop citations (99% of sentences cited before editing, 79% after)
+    from stats import cited_share
+    if cited_share(edited) < cited_share(draft) - 0.05:
+        return draft
+    # The editor runs AFTER the fact-check, so its output needs checking too. The eval showed it can
+    # add claims the facts do not support. The draft it started from already passed, so fall back to it.
+    try:
+        return draft if await fact_check(model, notes, edited) else edited
+    except RuntimeError:
+        return draft
 
 
 # ---------- phase 3: repurposer ----------
