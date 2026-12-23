@@ -29,7 +29,7 @@ BAD = '[{"quote": "Claim two.", "problem": "not in facts"}]'
 REPLIES = ["query one", "[1] Fact (https://a.test/page)", "Claim one [1]. Claim two [1].", BAD,
            "Claim one [1].", "[]", "Edited [1].", "[]", SOC]
 service.MultiServerMCPClient = FakeClient
-service.ChatGroq = lambda **k: GenericFakeChatModel(messages=iter([AIMessage(content=r) for r in REPLIES]))
+service.make_model = lambda *a, **k: GenericFakeChatModel(messages=iter([AIMessage(content=r) for r in REPLIES]))
 
 seen = []
 result = asyncio.run(service.run("topic", on_update=lambda node, s: seen.append(node)))

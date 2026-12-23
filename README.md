@@ -61,7 +61,9 @@ LinkedIn posting (optional): create a LinkedIn developer app, add the products *
 
 | Name | Purpose |
 |---|---|
-| `GROQ_API_KEY`, `TAVILY_API_KEY` | Models and web search |
+| `GROQ_API_KEY`, `TAVILY_API_KEY` | Models (Groq by default) and web search |
+| `LLM_PROVIDER` | `groq` (default) or `gemini` |
+| `GOOGLE_API_KEY`, `GEMINI_MODEL` | Used when `LLM_PROVIDER=gemini`. Run `python llm.py models` to see the names your key can use |
 | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | Your LinkedIn app |
 | `CONTENTFLOW_PUBLIC=1` | Public mode: nothing saved on the server, each visitor connects their own LinkedIn |
 | `LINKEDIN_REDIRECT_URI`, `APP_SECRET` | Public mode: the app's address, and a random string that signs the login link |
@@ -80,4 +82,4 @@ Push to GitHub, create the app on share.streamlit.io with `app.py` as the main f
 
 About 2 to 3 minutes per article. Free-tier API limits cap daily use. The evaluation covers a small number of topics and uses a small judge model from the same family as the writer. See [RESULTS.md](RESULTS.md).
 
-**Built with** Python, LangGraph, Groq (gpt-oss), MCP, Tavily, Streamlit, Pydantic and the LinkedIn API.
+**Built with** Python, LangGraph, Groq (gpt-oss) or Gemini, MCP, Tavily, Streamlit, Pydantic and the LinkedIn API.

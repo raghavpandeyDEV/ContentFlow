@@ -16,8 +16,7 @@ import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
-from groq import RateLimitError
-from langchain_groq import ChatGroq
+import llm
 from langchain_mcp_adapters.client import MultiServerMCPClient
 
 import agents
@@ -157,7 +156,7 @@ def usable(rows: list[dict]) -> list[dict]:
 def report(rows: list[dict]) -> str:
     keep = usable(rows)
     mode = "strict claim-by-claim" if rows and all(r.get("judge") == "strict" for r in rows) else "first-pass (lenient)"
-    out = [f"{len(keep)} usable topics of {len(rows)}. Judge: {os.getenv('JUDGE_MODEL', 'openai/gpt-oss-20b')}, {mode}"]
+    out = [f"{len(keep)} usable topics of {len(rows)}. Judge: {llm.model_name('judge')}, {mode}"]
     skipped = [r["topic"] for r in rows if r not in keep]
     if skipped:
         out.append("Excluded (research found too little to test grounding): " + "; ".join(t[:50] for t in skipped))
@@ -212,13 +211,8 @@ async def main(limit: int, redo_pipeline: bool = False, strict: bool = False, re
     client = MultiServerMCPClient({"search": {
         "command": sys.executable, "args": [str(HERE / "search_server.py")], "transport": "stdio"}})
     tools = await client.get_tools()
-    model = ChatGroq(model="openai/gpt-oss-120b", temperature=0, max_retries=10)
-    judge_kwargs = dict(model=os.getenv("JUDGE_MODEL", "openai/gpt-oss-20b"),
-                        temperature=0, max_retries=10, max_tokens=8000)
-    try:  # newer langchain-groq has an explicit field, older ones need model_kwargs
-        judge_model = ChatGroq(**judge_kwargs, reasoning_effort="low")
-    except Exception:
-        judge_model = ChatGroq(**judge_kwargs, model_kwargs={"reasoning_effort": "low"})
+    model = llm.make_model("main", retries=10)
+    judge_model = llm.make_model("judge", retries=10)
     graph = build_graph(model, tools)
 
     fails = 0
@@ -228,13 +222,13 @@ async def main(limit: int, redo_pipeline: bool = False, strict: bool = False, re
         print(f"[{i}/{len(topics)}] {topic}", flush=True)
         try:
             row = await run_topic(model, judge_model, tools, graph, topic, redo_pipeline, strict, rejudge)
-        except RateLimitError:
-            print("  Groq rate limit reached (likely the daily token cap). Progress is saved; "
-                  "rerun later and it continues from this exact stage.")
-            break
         except Exception as e:
             while getattr(e, "exceptions", None):
                 e = e.exceptions[0]
+            if llm.is_rate_limit(e):
+                print("  Rate limit reached (likely the daily token cap). Progress is saved; "
+                      "rerun later and it continues from this exact stage.")
+                break
             fails += 1
             print(f"  skipped: {type(e).__name__}: {e}"[:300])
             if fails >= 3:

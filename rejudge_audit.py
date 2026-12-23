@@ -19,12 +19,8 @@ HERE = Path(__file__).parent
 
 
 def make_model(model: str, effort: str):
-    from langchain_groq import ChatGroq
-    kw = dict(model=model, temperature=0, max_retries=10, max_tokens=8000)
-    try:
-        return ChatGroq(**kw, reasoning_effort=effort)
-    except Exception:
-        return ChatGroq(**kw, model_kwargs={"reasoning_effort": effort})
+    import llm
+    return llm.make_model("judge", retries=10, name=model, effort=effort)
 
 
 async def run(model, rows: list[dict], pause: float = 15, name: str = "") -> str:
@@ -52,11 +48,13 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     load_dotenv(HERE / ".env")
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default=os.getenv("JUDGE_MODEL", "openai/gpt-oss-20b"))
+    ap.add_argument("--model", default=None, help="defaults to the judge model of the chosen provider")
     ap.add_argument("--effort", default="low", choices=["low", "medium", "high"])
     a = ap.parse_args()
     path = HERE / "eval_results" / "audit.csv"
     rows = [r for r in csv.DictReader(path.open(encoding="utf-8-sig")) if r["human"].strip().lower() in ("y", "n")]
     if not rows:
         sys.exit("No labelled rows in audit.csv. Run python audit_judge.py label first.")
-    print(asyncio.run(run(make_model(a.model, a.effort), rows, name=f"[{a.model}, {a.effort} effort] ")))
+    import llm
+    name = a.model or llm.model_name("judge")
+    print(asyncio.run(run(make_model(name, a.effort), rows, name=f"[{llm.provider()}: {name}, {a.effort} effort] ")))

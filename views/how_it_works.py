@@ -14,7 +14,7 @@ AGENTS = [
     ("Social", "Turns the article into a LinkedIn post, a thread and a summary, with length limits enforced."),
     ("Publisher", "Posts to LinkedIn through the official API, only after you edit and approve it."),
 ]
-STACK = ["Python", "LangGraph", "Groq (gpt-oss-120b)", "MCP (FastMCP)", "Tavily search", "Streamlit",
+STACK = ["Python", "LangGraph", "Groq (gpt-oss) or Gemini", "MCP (FastMCP)", "Tavily search", "Streamlit",
          "LinkedIn API", "Pydantic", "pytest-style offline tests"]
 
 

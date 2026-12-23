@@ -8,7 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
-from langchain_groq import ChatGroq
+from llm import has_key, key_name, make_model
 from langchain_mcp_adapters.client import MultiServerMCPClient
 
 from graph import build_graph
@@ -58,7 +58,7 @@ def cause(e: BaseException) -> str:
 
 def missing_keys() -> list[str]:
     load_dotenv(HERE / ".env")
-    return [k for k in ("GROQ_API_KEY", "TAVILY_API_KEY") if not os.getenv(k)]
+    return ([] if has_key() else [key_name()]) + ([] if os.getenv("TAVILY_API_KEY") else ["TAVILY_API_KEY"])
 
 
 def parse_notes(notes: str) -> list[tuple[int, str, str]]:
@@ -146,7 +146,7 @@ async def run(topic: str, skip_social: bool = False, on_update=None) -> dict:
         "transport": "stdio",
         "env": {"TAVILY_API_KEY": os.getenv("TAVILY_API_KEY", "")}}})   # hosts pass keys as env vars
     tools = await client.get_tools()
-    model = ChatGroq(model="openai/gpt-oss-120b", temperature=0, max_retries=4)
+    model = make_model("main", retries=4)
     graph = build_graph(model, tools)
 
     state, started = {"topic": topic}, time.time()

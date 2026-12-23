@@ -6,3 +6,4 @@ python-dotenv
 httpx
 pydantic
 streamlit>=1.46
+langchain-google-genai
